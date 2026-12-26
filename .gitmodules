@@ -1,6 +1,9 @@
 [submodule "bancho.jar"]
 	path = bancho.jar
 	url = https://github.com/OpenBancho/bancho.jar
+[submodule "lazer.jar"]
+	path = lazer.jar
+	url = https://github.com/OpenBancho/lazer.jar
 [submodule "koneko-web"]
 	path = koneko-web
 	url = https://github.com/OpenBancho/koneko-web
