@@ -53,6 +53,7 @@ services:
       - ./.data/server/data:/app/data
       - ./.data/server/logs:/app/logs
       - ./.data/server/.config:/app/.config
+      - ./.data/frontend/plugins:/app/plugins
     environment:
       DB_HOST: mysql
       DB_USER: ${DB_USER}
@@ -119,6 +120,7 @@ services:
     volumes:
       - ./.data/server/data/replays:/app/data/replays
       - ./.data/lazer/logs:/app/logs
+      - ./.data/frontend/plugins:/app/plugins
     environment:
       PORT: ${LAZER_PORT:-8000}
       LEVEL: ${LAZER_LEVEL:-PROD}
@@ -144,6 +146,11 @@ services:
       HMAC_SECRET: ${LAZER_HMAC_SECRET}
       STAFF_API_KEYS: ${LAZER_API_KEY:-}
       CLIENT_MODE: ${LAZER_CLIENT_MODE:-nonstrict}
+      AC_SIGNING_PUBLIC_KEY: ${AC_SIGNING_PUBLIC_KEY:-}
+      AC_API_KEYS: ${AC_API_KEYS:-}
+      AC_URL: ${AC_URL:-}
+      AC_SERVER_KEY: ${AC_SERVER_KEY:-}
+      AC_WEBHOOK_FLAGS: ${AC_WEBHOOK_FLAGS:-}
 
       JAVA_XMS: ${LAZER_JAVA_XMS:-256m}
       JAVA_XMX: ${LAZER_JAVA_XMX:-1024m}
@@ -178,6 +185,7 @@ services:
       API_BASE_URL: http://server:${SERVER_PORT}
       LAZER_API_URL: ${LAZER_API_URL:-http://lazer:${LAZER_PORT:-8000}}
       LAZER_API_KEY: ${LAZER_API_KEY:-}
+      MARKETPLACE_URL: ${MARKETPLACE_URL:-}
       REGISTRATION_ENABLED: ${FRONTEND_REGISTRATION_ENABLED:-true}
       LEVEL: ${FRONTEND_LEVEL}
       API_CLIENT_ID: koneko-web
