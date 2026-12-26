@@ -13,7 +13,7 @@ services:
       - ./.data/mysql:/var/lib/mysql
       - ./bancho.jar/sql/base.sql:/docker-entrypoint-initdb.d/init.sql:ro
     healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "${DB_USER}", "-p${DB_PASS}"]
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-P", "${DB_PORT}", "-u", "${DB_USER}", "-p${DB_PASS}"]
       interval: 5s
       timeout: 5s
       retries: 10
@@ -125,6 +125,9 @@ services:
       PORT: ${FRONTEND_PORT}
       DOMAIN: ${DOMAIN}
       API_BASE_URL: http://server:${SERVER_PORT}
+      LAZER_API_URL: ${LAZER_API_URL:-}
+      LAZER_API_KEY: ${LAZER_API_KEY:-}
+      REGISTRATION_ENABLED: ${FRONTEND_REGISTRATION_ENABLED:-true}
       LEVEL: ${FRONTEND_LEVEL}
       API_CLIENT_ID: koneko-web
       CAPTCHA_PROVIDER: ${CAPTCHA_PROVIDER}

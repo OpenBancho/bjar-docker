@@ -4,7 +4,7 @@ build:
 	docker compose build
 
 build-jar:
-	cd server/ && ./gradlew shadowJar
+	cd bancho.jar/ && ./gradlew jar copyDeps
 
 run:
 	docker compose up
