@@ -104,6 +104,57 @@ services:
       start_period: 30s
     restart: unless-stopped
 
+  lazer:
+    build:
+      context: ./lazer.jar
+      dockerfile: Dockerfile
+    container_name: ${CONTAINER_PREFIX}-lazer
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${LAZER_PORT:-8000}:${LAZER_PORT:-8000}"
+    volumes:
+      - ./.data/server/data/replays:/app/data/replays
+      - ./.data/lazer/logs:/app/logs
+    environment:
+      PORT: ${LAZER_PORT:-8000}
+      LEVEL: ${LAZER_LEVEL:-PROD}
+      DOMAIN: lazer.${DOMAIN}
+      CORS_ORIGINS: https://${DOMAIN},https://lazer.${DOMAIN}
+
+      DB_HOST: mysql
+      DB_USER: ${DB_USER}
+      DB_PASS: ${DB_PASS}
+      DB_NAME: ${DB_NAME}
+      DB_PORT: ${DB_PORT}
+      DB_TIMEZONE: ${DB_TIMEZONE}
+
+      REDIS_HOST: redis
+      REDIS_PORT: ${REDIS_PORT}
+      REDIS_PASS: ${REDIS_PASS}
+      REDIS_DB: ${REDIS_DB}
+
+      OSU_API_KEY: ${SERVER_OSU_API_KEY}
+      DIRECT_SEARCH: ${SERVER_DIRECT_SEARCH}
+      REPLAYS_DIR: /app/data/replays
+
+      HMAC_SECRET: ${LAZER_HMAC_SECRET}
+      STAFF_API_KEYS: ${LAZER_API_KEY:-}
+      CLIENT_MODE: ${LAZER_CLIENT_MODE:-nonstrict}
+
+      JAVA_XMS: ${LAZER_JAVA_XMS:-256m}
+      JAVA_XMX: ${LAZER_JAVA_XMX:-1024m}
+    healthcheck:
+      test: ["CMD-SHELL", "nc -z localhost ${LAZER_PORT:-8000} || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    restart: unless-stopped
+
   frontend:
     build:
       context: ./koneko-web
@@ -125,7 +176,7 @@ services:
       PORT: ${FRONTEND_PORT}
       DOMAIN: ${DOMAIN}
       API_BASE_URL: http://server:${SERVER_PORT}
-      LAZER_API_URL: ${LAZER_API_URL:-}
+      LAZER_API_URL: ${LAZER_API_URL:-http://lazer:${LAZER_PORT:-8000}}
       LAZER_API_KEY: ${LAZER_API_KEY:-}
       REGISTRATION_ENABLED: ${FRONTEND_REGISTRATION_ENABLED:-true}
       LEVEL: ${FRONTEND_LEVEL}
