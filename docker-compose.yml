@@ -162,6 +162,7 @@ services:
       PORT: ${LAZER_PORT:-8000}
       LEVEL: ${LAZER_LEVEL:-PROD}
       DOMAIN: lazer.${DOMAIN}
+      SITE_DOMAIN: ${DOMAIN}
       CORS_ORIGINS: https://${DOMAIN},https://lazer.${DOMAIN}
 
       DB_HOST: mysql
