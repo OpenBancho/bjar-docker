@@ -18,6 +18,15 @@ All three servers share `./.data/frontend/plugins`. Set `MARKETPLACE_URL` in `.e
 
 The anticheat is an optional plugin. With `LAZER_CLIENT_MODE=strict`, `lazer.jar` refuses every login until it is installed.
 
+## Backups
+
+The `backup` service dumps the database once a day to `./.data/backups` and keeps the newest `BACKUP_KEEP` (14).
+
+- Make one now: `docker compose exec backup bash /backup.sh once`
+- Restore one: `gunzip < .data/backups/<file>.sql.gz | docker compose exec -T mysql sh -c 'mysql -u"$MYSQL_USER" -p"$MYSQL_PASSWORD" "$MYSQL_DATABASE"'`
+
+Dumps on the same disk do not survive a broken disk. Copy `./.data/backups` and `./.data/server/data` (replays, avatars, uploaded beatmaps) to another machine as well, for example nightly with `rsync`. The dumps hold password hashes and email addresses: keep them private.
+
 ## Submodules
 
 Initialize submodules with `git submodule update --init --recursive`. When pushing changes across repos, always push `bancho.jar`, `lazer.jar`, and `koneko-web` before pushing updated submodule SHAs in `bjar-docker`.

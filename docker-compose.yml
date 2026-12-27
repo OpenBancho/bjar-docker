@@ -20,6 +20,25 @@ services:
       start_period: 30s
     restart: unless-stopped
 
+  backup:
+    image: mysql:9.6
+    container_name: ${CONTAINER_PREFIX}-backup
+    entrypoint: ["bash", "/backup.sh"]
+    environment:
+      DB_HOST: mysql
+      DB_PORT: ${DB_PORT}
+      DB_USER: ${DB_USER}
+      DB_PASS: ${DB_PASS}
+      DB_NAME: ${DB_NAME}
+      BACKUP_KEEP: ${BACKUP_KEEP:-14}
+    volumes:
+      - ./backup.sh:/backup.sh:ro
+      - ./.data/backups:/backups
+    depends_on:
+      mysql:
+        condition: service_healthy
+    restart: unless-stopped
+
   redis:
     image: redis:7.2.1
     container_name: ${CONTAINER_PREFIX}-redis
@@ -87,6 +106,13 @@ services:
       CAPTCHA_PROVIDER: ${CAPTCHA_PROVIDER}
       CAPTCHA_SECRET_KEY: ${SERVER_CAPTCHA_SECRET_KEY}
 
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASS: ${SMTP_PASS:-}
+      SMTP_FROM: ${SMTP_FROM:-}
+      SMTP_TLS: ${SMTP_TLS:-}
+
       IRC_ENABLED: ${SERVER_IRC_ENABLED}
       IRC_PORT: ${SERVER_IRC_PORT}
 
@@ -127,6 +153,9 @@ services:
       - "127.0.0.1:${LAZER_PORT:-8000}:${LAZER_PORT:-8000}"
     volumes:
       - ./.data/server/data/replays:/app/data/replays
+      - ./.data/server/data/ss:/app/data/ss
+      # Difficulties players submitted: without them their scores get no pp.
+      - ./.data/server/data/maps:/app/data/maps
       - ./.data/lazer/logs:/app/logs
       - ./.data/frontend/plugins:/app/plugins
     environment:
@@ -150,6 +179,8 @@ services:
       OSU_API_KEY: ${SERVER_OSU_API_KEY}
       DIRECT_SEARCH: ${SERVER_DIRECT_SEARCH}
       REPLAYS_DIR: /app/data/replays
+      SCREENSHOTS_DIR: /app/data/ss
+      BANCHO_URL: http://server:${SERVER_PORT}
 
       HMAC_SECRET: ${LAZER_HMAC_SECRET}
       STAFF_API_KEYS: ${LAZER_API_KEY:-}
