@@ -14,7 +14,7 @@ Docker Compose deployment and nginx reverse proxy for the OpenBancho stack:
 
 ## Plugins
 
-All three servers share `./.data/frontend/plugins`. Set `MARKETPLACE_URL` in `.env` to install plugins and themes from the staff panel (Marketplace), then restart the servers: `docker compose restart server lazer frontend`.
+All three servers share `./.data/frontend/plugins`. Install plugins and themes from the staff panel (Marketplace), then restart the servers: `docker compose restart server lazer frontend`.
 
 The anticheat is an optional plugin. With `LAZER_CLIENT_MODE=strict`, `lazer.jar` refuses every login until it is installed.
 
