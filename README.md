@@ -20,12 +20,18 @@ The anticheat is an optional plugin. With `LAZER_CLIENT_MODE=strict`, `lazer.jar
 
 ## Backups
 
-The `backup` service dumps the database once a day to `./.data/backups` and keeps the newest `BACKUP_KEEP` (14).
+- `backup` dumps the database once a day to `./.data/backups` and keeps the newest `BACKUP_KEEP` (14).
+- `backup-files` then saves that dump with the replays, pictures, submitted beatmaps, plugin data and `.env`, with [restic](https://restic.net). Set `BACKUP_REMOTE` and `BACKUP_PASSWORD` in `.env` to store them on another machine: without that they stay on this disk and are lost with it. Keep a copy of the password somewhere else.
+- Make both now: `docker compose exec backup bash /backup.sh once`, then `docker compose exec backup-files sh /backup-files.sh once`
+- Prove that they work: `./restore-test.sh` restores the newest one into a throwaway database and folder. Do it once in a while.
+- Restore a dump: `gunzip < .data/backups/<file>.sql.gz | docker compose exec -T mysql sh -c 'mysql -u"$MYSQL_USER" -p"$MYSQL_PASSWORD" "$MYSQL_DATABASE"'`
+- Restore files: `docker compose exec backup-files restic restore latest --target /backups/restored`, without a `BACKUP_PASSWORD` with `--insecure-no-password`.
 
-- Make one now: `docker compose exec backup bash /backup.sh once`
-- Restore one: `gunzip < .data/backups/<file>.sql.gz | docker compose exec -T mysql sh -c 'mysql -u"$MYSQL_USER" -p"$MYSQL_PASSWORD" "$MYSQL_DATABASE"'`
+The dumps hold password hashes and email addresses: keep them private.
 
-Dumps on the same disk do not survive a broken disk. Copy `./.data/backups` and `./.data/server/data` (replays, avatars, uploaded beatmaps) to another machine as well, for example nightly with `rsync`. The dumps hold password hashes and email addresses: keep them private.
+## When something fails
+
+`watch` asks every server once a minute whether it, its database and Redis answer (`/health`), and whether the backups are recent and the disk has room. It writes to the Discord webhook in `ALERT_WEBHOOK` when something fails three times in a row, and when it works again. It cannot tell you that the whole machine is down: let a service outside look at `https://api.<your domain>/health`.
 
 ## Limits
 

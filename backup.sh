@@ -6,6 +6,9 @@ shopt -s nullglob
 dir=${BACKUP_DIR:-/backups}
 keep=${BACKUP_KEEP:-14}
 
+# The dumps hold password hashes and addresses.
+umask 077
+
 dump() {
 	local file="$dir/$DB_NAME-$(date -u +%Y%m%d-%H%M%S).sql.gz"
 

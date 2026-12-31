@@ -62,6 +62,46 @@ services:
         condition: service_healthy
     restart: unless-stopped
 
+  # The replays, pictures, submitted beatmaps and plugin data, together with the newest dump. Encrypted when BACKUP_PASSWORD is set.
+  backup-files:
+    image: restic/restic:0.18.0
+    container_name: ${CONTAINER_PREFIX}-backup-files
+    hostname: ${CONTAINER_PREFIX}
+    logging: *logging
+    mem_limit: 1g
+    entrypoint: ["sh", "/backup-files.sh"]
+    environment:
+      RESTIC_REPOSITORY: ${BACKUP_REMOTE:-/backups/files}
+      RESTIC_PASSWORD: ${BACKUP_PASSWORD:-}
+      AWS_ACCESS_KEY_ID: ${BACKUP_KEY_ID:-}
+      AWS_SECRET_ACCESS_KEY: ${BACKUP_KEY_SECRET:-}
+      BACKUP_KEEP: ${BACKUP_KEEP:-14}
+    volumes:
+      - ./backup-files.sh:/backup-files.sh:ro
+      - ./.data/backups:/backups
+      - ./.env:/files/env:ro
+      - ./.data/server:/files/server:ro
+      - ./.data/frontend:/files/frontend:ro
+      - ${BACKUP_EXTRA:-./nginx}:/files/extra:ro
+      - ${BACKUP_SSH:-./nginx}:/root/.ssh:ro
+    restart: unless-stopped
+
+  # Writes to ALERT_WEBHOOK when a server or a backup fails, and when it works again.
+  watch:
+    image: curlimages/curl:8.11.1
+    container_name: ${CONTAINER_PREFIX}-watch
+    logging: *logging
+    mem_limit: 64m
+    entrypoint: ["sh", "/watch.sh"]
+    environment:
+      ALERT_WEBHOOK: ${ALERT_WEBHOOK:-}
+      NAME: ${DOMAIN}
+      CHECKS: server:${SERVER_PORT} lazer:${LAZER_PORT:-8000} frontend:${FRONTEND_PORT}
+    volumes:
+      - ./watch.sh:/watch.sh:ro
+      - ./.data/backups:/backups:ro
+    restart: unless-stopped
+
   redis:
     image: redis:7.2.1
     container_name: ${CONTAINER_PREFIX}-redis
@@ -159,7 +199,7 @@ services:
       PAYPAL_WEBHOOK_ID: ${PAYPAL_WEBHOOK_ID:-}
       KOFI_VERIFICATION_TOKEN: ${KOFI_VERIFICATION_TOKEN:-}
     healthcheck:
-      test: ["CMD-SHELL", "nc -z localhost ${SERVER_PORT} || exit 1"]
+      test: ["CMD-SHELL", "printf 'GET /health HTTP/1.0\\r\\nHost: server\\r\\n\\r\\n' | nc -w 4 localhost ${SERVER_PORT} | grep -q ' 200 '"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -224,7 +264,7 @@ services:
       JAVA_XMS: ${LAZER_JAVA_XMS:-256m}
       JAVA_XMX: ${LAZER_JAVA_XMX:-1024m}
     healthcheck:
-      test: ["CMD-SHELL", "nc -z localhost ${LAZER_PORT:-8000} || exit 1"]
+      test: ["CMD-SHELL", "printf 'GET /health HTTP/1.0\\r\\nHost: lazer\\r\\n\\r\\n' | nc -w 4 localhost ${LAZER_PORT:-8000} | grep -q ' 200 '"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -268,7 +308,7 @@ services:
       FASTLOAD_STALE_SECONDS: 120
       FASTLOAD_CLIENT_TTL_SECONDS: 600
     healthcheck:
-      test: ["CMD-SHELL", "nc -z localhost ${FRONTEND_PORT} || exit 1"]
+      test: ["CMD-SHELL", "printf 'GET /health HTTP/1.0\\r\\nHost: frontend\\r\\n\\r\\n' | nc -w 4 localhost ${FRONTEND_PORT} | grep -q ' 200 '"]
       interval: 10s
       timeout: 5s
       retries: 5
