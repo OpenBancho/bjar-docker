@@ -16,6 +16,13 @@ services:
     container_name: ${CONTAINER_PREFIX}-mysql
     logging: *logging
     mem_limit: ${MYSQL_MEMORY:-2g}
+    # Without the first one only 128 MB of the database stay in memory. Queries that take longer than half a second are
+    # written to .data/mysql/slow.log.
+    command:
+      - --innodb-buffer-pool-size=${MYSQL_CACHE:-1G}
+      - --slow-query-log=ON
+      - --slow-query-log-file=/var/lib/mysql/slow.log
+      - --long-query-time=0.5
     environment:
       MYSQL_RANDOM_ROOT_PASSWORD: "yes"
       MYSQL_ROOT_HOST: "none"
