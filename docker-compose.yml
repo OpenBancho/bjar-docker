@@ -154,6 +154,7 @@ services:
       REDIS_DB: ${REDIS_DB}
 
       CHAT_LOG_DAYS: ${CHAT_LOG_DAYS:-14}
+      BOT_IDS: ${BOT_IDS:-}
 
       PP_CALCULATOR: ${PP_CALCULATOR}
       GEO_PROVIDER: ${GEO_PROVIDER}
