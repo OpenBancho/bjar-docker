@@ -14,6 +14,11 @@ docker compose config --quiet
 
 **Push order invariant:** always push changes in `bancho.jar`, `lazer.jar`, and `koneko-web` *before* pushing updated submodule SHAs in `bjar-docker`.
 
+## Shared code
+`shared/` is a small library (pp systems, plugin folder, numbered database changes) that all three servers carry as `libs/openbancho-shared-*.jar`. After changing it run `shared/build.sh`, which tests it and copies the jar into all three; `shared/build.sh check` says whether they still match.
+
+A change to the database gets the next number in `DatabaseManager` of the server that owns the table, and is added to `bancho.jar/sql/base.sql`. Never edit a number that was already live.
+
 ## Key Configuration Files
 - `docker-compose.yml` — full stack (`mysql` healthcheck uses `127.0.0.1:3306`, `lazer` shares `./.data/server/data/replays` with `bancho.jar`).
 - `.env.example` — template including `LAZER_*` variables.
