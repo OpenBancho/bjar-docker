@@ -1,7 +1,21 @@
+# Without a limit, the logs of the containers grow until the disk is full.
+x-logging: &logging
+  driver: json-file
+  options: { max-size: 10m, max-file: "5" }
+
+# The servers start as root to take over their data folders and then run as the user "app", see docker-entrypoint.sh.
+x-server: &server
+  logging: *logging
+  cap_drop: [ALL]
+  cap_add: [CHOWN, DAC_OVERRIDE, SETGID, SETUID]
+  security_opt: ["no-new-privileges:true"]
+
 services:
   mysql:
     image: mysql:9.6
     container_name: ${CONTAINER_PREFIX}-mysql
+    logging: *logging
+    mem_limit: ${MYSQL_MEMORY:-2g}
     environment:
       MYSQL_RANDOM_ROOT_PASSWORD: "yes"
       MYSQL_ROOT_HOST: "none"
@@ -23,6 +37,8 @@ services:
   backup:
     image: mysql:9.6
     container_name: ${CONTAINER_PREFIX}-backup
+    logging: *logging
+    mem_limit: 512m
     entrypoint: ["bash", "/backup.sh"]
     environment:
       DB_HOST: mysql
@@ -42,6 +58,8 @@ services:
   redis:
     image: redis:7.2.1
     container_name: ${CONTAINER_PREFIX}-redis
+    logging: *logging
+    mem_limit: ${REDIS_MEMORY:-512m}
     command: ["redis-server"]
     volumes:
       - ./.data/redis:/data
@@ -54,10 +72,12 @@ services:
     restart: unless-stopped
 
   server:
+    <<: *server
     build:
       context: ./bancho.jar
       dockerfile: Dockerfile
     container_name: ${CONTAINER_PREFIX}-server
+    mem_limit: ${SERVER_MEMORY:-3g}
     tty: true
     stdin_open: true
     depends_on:
@@ -140,10 +160,12 @@ services:
     restart: unless-stopped
 
   lazer:
+    <<: *server
     build:
       context: ./lazer.jar
       dockerfile: Dockerfile
     container_name: ${CONTAINER_PREFIX}-lazer
+    mem_limit: ${LAZER_MEMORY:-2g}
     depends_on:
       mysql:
         condition: service_healthy
@@ -203,10 +225,12 @@ services:
     restart: unless-stopped
 
   frontend:
+    <<: *server
     build:
       context: ./koneko-web
       dockerfile: Dockerfile
     container_name: ${CONTAINER_PREFIX}-frontend
+    mem_limit: ${FRONTEND_MEMORY:-3g}
     tty: true
     stdin_open: true
     depends_on:
@@ -247,6 +271,8 @@ services:
   pma:
     image: phpmyadmin:5.2.3
     container_name: ${CONTAINER_PREFIX}-pma
+    logging: *logging
+    mem_limit: 1g
     environment:
       PMA_HOST: mysql
       PMA_PORT: ${DB_PORT}

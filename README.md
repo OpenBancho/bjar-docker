@@ -27,6 +27,12 @@ The `backup` service dumps the database once a day to `./.data/backups` and keep
 
 Dumps on the same disk do not survive a broken disk. Copy `./.data/backups` and `./.data/server/data` (replays, avatars, uploaded beatmaps) to another machine as well, for example nightly with `rsync`. The dumps hold password hashes and email addresses: keep them private.
 
+## Limits
+
+Each container has a memory limit, `*_MEMORY` in `.env`. If you raise `SERVER_JAVA_XMX` or `LAZER_JAVA_XMX`, raise the limit with it. Docker keeps up to 50 MB of logs per container.
+
+The three servers run as the user `app` (10001). They take over `./.data/server`, `./.data/lazer` and `./.data/frontend` when they start, so files you copy there need no preparation.
+
 ## Submodules
 
 Initialize submodules with `git submodule update --init --recursive`. When pushing changes across repos, always push `bancho.jar`, `lazer.jar`, and `koneko-web` before pushing updated submodule SHAs in `bjar-docker`.
