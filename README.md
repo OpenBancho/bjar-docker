@@ -12,6 +12,11 @@ Docker Compose deployment and nginx reverse proxy for the OpenBancho stack:
 2. Validate compose config: `docker compose config --quiet`
 3. Start the stack: `docker compose up -d --build`
 
+## nginx
+
+`nginx/bancho.conf` is an example for a host with nginx: the website, the API, the game servers and the pictures, on the ports of
+`.env.example`. The comment at its top says how to put your domain in.
+
 ## Plugins
 
 All three servers share `./.data/frontend/plugins`. Install plugins and themes from the staff panel (Marketplace), then restart the servers: `docker compose restart server lazer frontend`.
