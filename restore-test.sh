@@ -1,6 +1,8 @@
 #!/bin/bash
 # Proves that the backups can be restored: puts the newest one into a database and a folder of its own, looks at both and removes them.
-# Nothing here touches the running server. ./restore-test.sh
+# Nothing here touches the running server.
+#   ./restore-test.sh        the newest backup, from the other place if the staff panel has one
+#   ./restore-test.sh here   the one on this disk
 set -euo pipefail
 cd "$(dirname "$0")"
 
@@ -11,13 +13,10 @@ work=$(mktemp -d)
 trap 'docker rm -f "$name" >/dev/null 2>&1; rm -rf "$work"' EXIT
 
 echo "Fetching the newest files from the backup ..."
-docker compose run --rm --no-deps -T -v "$work:/restored" --entrypoint sh backup-files -c '
-	[ -n "$RESTIC_PASSWORD" ] || export RESTIC_INSECURE_NO_PASSWORD=true
-	r() { restic ${RESTIC_INSECURE_NO_PASSWORD:+--insecure-no-password} --quiet "$@"; }
-	r check && r restore latest --target /restored'
+docker compose run --rm --no-deps -T -v "$work:/restored" backup-files restore /restored ${1:+"$1"}
 dump=$(ls -t "$work"/backups/*.sql.gz | head -1)
 echo "Files: $(find "$work/files" -type f | wc -l), $(du -sh "$work/files" | cut -f1). Dump: $(basename "$dump")"
-[ -s "$work/files/env" ] || { echo "The settings (.env) are missing in the backup" >&2; exit 1; }
+[ -s "$work/files/env" ] || echo "The settings (.env) are not part of this backup: keep a copy of them yourself"
 
 echo "Restoring the database ..."
 docker run -d --name "$name" --network none --memory 2g -e MYSQL_ALLOW_EMPTY_PASSWORD=yes -e MYSQL_DATABASE=restored \

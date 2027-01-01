@@ -62,7 +62,8 @@ services:
         condition: service_healthy
     restart: unless-stopped
 
-  # The replays, pictures, submitted beatmaps and plugin data, together with the newest dump. Encrypted when BACKUP_PASSWORD is set.
+  # The replays, pictures, submitted beatmaps and plugin data, together with the newest dump: into .data/backups/files and, once
+  # it is set up in the staff panel (System > Backups), encrypted to another place.
   backup-files:
     image: restic/restic:0.18.0
     container_name: ${CONTAINER_PREFIX}-backup-files
@@ -71,10 +72,6 @@ services:
     mem_limit: 1g
     entrypoint: ["sh", "/backup-files.sh"]
     environment:
-      RESTIC_REPOSITORY: ${BACKUP_REMOTE:-/backups/files}
-      RESTIC_PASSWORD: ${BACKUP_PASSWORD:-}
-      AWS_ACCESS_KEY_ID: ${BACKUP_KEY_ID:-}
-      AWS_SECRET_ACCESS_KEY: ${BACKUP_KEY_SECRET:-}
       BACKUP_KEEP: ${BACKUP_KEEP:-14}
     volumes:
       - ./backup-files.sh:/backup-files.sh:ro
@@ -83,7 +80,8 @@ services:
       - ./.data/server:/files/server:ro
       - ./.data/frontend:/files/frontend:ro
       - ${BACKUP_EXTRA:-./nginx}:/files/extra:ro
-      - ${BACKUP_SSH:-./nginx}:/root/.ssh:ro
+      # Where the website leaves requests and reads how the backups are doing.
+      - ./.data/frontend/data/backup:/control
     restart: unless-stopped
 
   # Writes to ALERT_WEBHOOK when a server or a backup fails, and when it works again.

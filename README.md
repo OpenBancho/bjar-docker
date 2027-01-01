@@ -25,12 +25,27 @@ The anticheat is an optional plugin. With `LAZER_CLIENT_MODE=strict`, `lazer.jar
 
 ## Backups
 
-- `backup` dumps the database once a day to `./.data/backups` and keeps the newest `BACKUP_KEEP` (14).
-- `backup-files` then saves that dump with the replays, pictures, submitted beatmaps, plugin data and `.env`, with [restic](https://restic.net). Set `BACKUP_REMOTE` and `BACKUP_PASSWORD` in `.env` to store them on another machine: without that they stay on this disk and are lost with it. Keep a copy of the password somewhere else.
-- Make both now: `docker compose exec backup bash /backup.sh once`, then `docker compose exec backup-files sh /backup-files.sh once`
-- Prove that they work: `./restore-test.sh` restores the newest one into a throwaway database and folder. Do it once in a while.
-- Restore a dump: `gunzip < .data/backups/<file>.sql.gz | docker compose exec -T mysql sh -c 'mysql -u"$MYSQL_USER" -p"$MYSQL_PASSWORD" "$MYSQL_DATABASE"'`
-- Restore files: `docker compose exec backup-files restic restore latest --target /backups/restored`, without a `BACKUP_PASSWORD` with `--insecure-no-password`.
+Set up in the staff panel under **System > Backups** (developers only): when, how many, what is part of it, and another place for them.
+
+- `backup` dumps the database to `./.data/backups`, once a day until that is changed.
+- `backup-files` then saves that dump with the replays, pictures, submitted beatmaps, plugin data and `.env`, with [restic](https://restic.net), to `./.data/backups/files`.
+- **Another place** is off at first, and everything is lost with the disk until it is on. S3 storage (Cloudflare R2, Backblaze B2, ...), a server with SFTP or a restic REST server can be used. The backups are encrypted before they leave, so keep the password somewhere else: without it nobody can open them. The website hands it over and cannot read it back.
+- Whoever can use that page can send all data of the server somewhere. Keep two-factor authentication on for the staff (`STAFF_2FA_REQUIRED`).
+- Prove that they work: `./restore-test.sh` restores the newest one from the other place, or from this disk without one or with `here`, into a throwaway database and folder. Do it once in a while.
+- Make both now without the panel: `docker compose exec backup bash /backup.sh once`, then `docker compose exec backup-files sh /backup-files.sh once`
+
+To restore:
+
+- Files: `docker compose exec backup-files sh /backup-files.sh restore /backups/restored`, with `here` at the end for the one on this disk.
+- A dump: `gunzip < .data/backups/<file>.sql.gz | docker compose exec -T mysql sh -c 'mysql -u"$MYSQL_USER" -p"$MYSQL_PASSWORD" "$MYSQL_DATABASE"'`
+- On a new machine, with the password of the backups and the key of the storage:
+
+```bash
+docker run --rm -it -v "$PWD/restored:/restored" -e RESTIC_PASSWORD='...' -e AWS_ACCESS_KEY_ID='...' -e AWS_SECRET_ACCESS_KEY='...' \
+  restic/restic:0.18.0 -r s3:https://<address>/<bucket>/<folder> restore latest --target /restored
+```
+
+  `restored/files/env` is the `.env`, `server` and `frontend` go to `.data/`, and the dump is in `restored/backups`.
 
 The dumps hold password hashes and email addresses: keep them private.
 
